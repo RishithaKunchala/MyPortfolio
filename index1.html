@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Resume Builder — Single File</title>
+  <style>
+    :root{--bg:#f4f7fb;--card:#fff;--accent:#0b6efd;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; background:var(--bg);color:#111}
+    .app{max-width:1100px;margin:28px auto;padding:18px}
+    header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+    header h1{font-size:20px;margin:0}
+
+    .layout{display:grid;grid-template-columns:420px 1fr;gap:18px}
+    .panel{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+
+    form .row{display:flex;gap:8px;margin-bottom:10px}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type=text], input[type=email], input[type=tel], textarea, select{width:100%;padding:10px;border:1px solid #e6e9ef;border-radius:8px;font-size:14px}
+    textarea{min-height:70px;resize:vertical}
+    button{background:var(--accent);color:white;border:0;padding:10px 12px;border-radius:8px;font-weight:600;cursor:pointer}
+    .muted{background:#f8fafc;border:1px dashed #e6e9ef;padding:10px;border-radius:8px;color:var(--muted);font-size:13px}
+
+    /* Preview styles */
+    .preview-wrap{padding:18px;overflow:auto;min-height:720px}
+    .resume{max-width:800px;margin:0 auto;background:white;padding:28px;border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,0.06)}
+    .top{display:flex;justify-content:space-between;align-items:center}
+    .name{font-size:24px;font-weight:700}
+    .title{color:var(--muted);font-size:14px}
+    .section{margin-top:18px}
+    .section h3{margin:0 0 8px 0;font-size:14px;color:var(--accent)}
+    .info-row{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+    .experience, .education{border-left:3px solid #f1f5f9;padding-left:12px;margin-bottom:12px}
+    .skill-list{display:flex;gap:8px;flex-wrap:wrap}
+    .skill{padding:6px 8px;border-radius:999px;border:1px solid #e6e9ef;font-size:13px}
+
+    /* Controls */
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px}
+    .small{padding:8px 10px;background:#111;border-radius:8px;color:white;font-size:13px}
+    .btn-ghost{background:transparent;border:1px solid #e6e9ef;color:#111}
+
+    /* Responsive */
+    @media (max-width:980px){.layout{grid-template-columns:1fr;}.preview-wrap{min-height:520px}}
+
+    /* Print stylesheet for PDF export */
+    @media print{
+      body{background:white}
+      header, .panel:not(.preview){display:none}
+      .resume{box-shadow:none;margin:0;border-radius:0;padding:0}
+      .preview-wrap{padding:0}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><rect rx='8' width='36' height='36' fill='%230b6efd'/><text x='50%' y='55%' font-size='18' text-anchor='middle' fill='white' font-family='Arial'>RB</text></svg>" alt="logo" style="width:36px;height:36px;border-radius:8px;">
+      <h1>Resume Builder — single file</h1>
+      <div style="flex:1"></div>
+      <div style="font-size:13px;color:var(--muted)">Live preview &amp; export</div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT: form -->
+      <div class="panel">
+        <form id="builder">
+          <div>
+            <label>Full name</label>
+            <input id="name" type="text" placeholder="e.g. Himanshu Sharma" value="Himanshu Sharma">
+          </div>
+          <div style="margin-top:10px">
+            <label>Professional title / headline</label>
+            <input id="headline" type="text" placeholder="e.g. Software Engineer">
+          </div>
+
+          <div style="margin-top:10px">
+            <label>Summary (short intro)</label>
+            <textarea id="summary" placeholder="Short professional summary...">Passionate software developer with experience in web development, data analysis and automation.</textarea>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <div style="flex:1">
+              <label>Email</label>
+              <input id="email" type="email" placeholder="you@domain.com">
+            </div>
+            <div style="width:140px">
+              <label>Phone</label>
+              <input id="phone" type="tel" placeholder="+91 98765 43210">
+            </div>
+          </div>
+
+          <div class="section" style="margin-top:12px">
+            <h3 style="margin:0 0 8px 0">Experience</h3>
+            <div id="expList"></div>
+            <div style="margin-top:8px">
+              <button id="addExp" type="button" class="btn-ghost">+ Add experience</button>
+            </div>
+          </div>
+
+          <div class="section" style="margin-top:12px">
+            <h3 style="margin:0 0 8px 0">Education</h3>
+            <div id="eduList"></div>
+            <div style="margin-top:8px">
+              <button id="addEdu" type="button" class="btn-ghost">+ Add education</button>
+            </div>
+          </div>
+
+          <div class="section" style="margin-top:12px">
+            <h3 style="margin:0 0 8px 0">Skills</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="skillInput" type="text" placeholder="Type a skill and press Enter">
+              <button id="addSkill" type="button" class="btn-ghost">Add</button>
+            </div>
+            <div id="skills" style="margin-top:8px" class="skill-list"></div>
+          </div>
+
+          <div class="controls">
+            <button id="downloadPdf" type="button">Download PDF</button>
+            <button id="saveResume" type="button" class="btn-ghost">Save</button>
+            <button id="loadResume" type="button" class="btn-ghost">Load</button>
+            <button id="clearResume" type="button" class="btn-ghost">Clear</button>
+          </div>
+
+          <div style="margin-top:12px;font-size:13px;color:var(--muted)" class="muted">Tip: Use "Download PDF" to export. Use Save/Load to keep a draft in your browser.</div>
+        </form>
+      </div>
+
+      <!-- RIGHT: preview -->
+      <div class="preview-wrap panel">
+        <div class="resume" id="preview">
+          <div class="top">
+            <div>
+              <div class="name" id="pv-name">Your Name</div>
+              <div class="title" id="pv-headline">Professional Title</div>
+            </div>
+            <div style="text-align:right">
+              <div class="info-row">
+                <div id="pv-email">you@domain.com</div>
+                <div id="pv-phone">+91 98765 43210</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>Summary</h3>
+            <div id="pv-summary" style="color:var(--muted);font-size:14px">Short professional summary goes here.</div>
+          </div>
+
+          <div class="section">
+            <h3>Experience</h3>
+            <div id="pv-experience"></div>
+          </div>
+
+          <div class="section">
+            <h3>Education</h3>
+            <div id="pv-education"></div>
+          </div>
+
+          <div class="section">
+            <h3>Skills</h3>
+            <div id="pv-skills" class="skill-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <template id="expTpl">
+    <div class="exp-item" style="margin-bottom:8px">
+      <div class="row">
+        <div style="flex:1">
+          <label>Role & Company</label>
+          <input class="exp-role" type="text" placeholder="e.g. Software Engineer — Acme Inc">
+        </div>
+        <div style="width:140px">
+          <label>Period</label>
+          <input class="exp-period" type="text" placeholder="2022 — present">
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <label>Details / Achievements</label>
+        <textarea class="exp-desc" placeholder="Describe responsibilities and achievements"></textarea>
+      </div>
+      <div style="margin-top:6px">
+        <button class="removeExp btn-ghost" type="button">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="eduTpl">
+    <div class="edu-item" style="margin-bottom:8px">
+      <div class="row">
+        <div style="flex:1">
+          <label>Degree & Institute</label>
+          <input class="edu-degree" type="text" placeholder="e.g. B.Tech — ABC University">
+        </div>
+        <div style="width:140px">
+          <label>Year</label>
+          <input class="edu-year" type="text" placeholder="2018 — 2022">
+        </div>
+      </div>
+      <div style="margin-top:6px">
+        <button class="removeEdu btn-ghost" type="button">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    // Simple single-file resume builder logic
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+    // form elements
+    const nameEl = $('#name');
+    const headlineEl = $('#headline');
+    const summaryEl = $('#summary');
+    const emailEl = $('#email');
+    const phoneEl = $('#phone');
+
+    // preview elements
+    const pvName = $('#pv-name');
+    const pvHeadline = $('#pv-headline');
+    const pvSummary = $('#pv-summary');
+    const pvEmail = $('#pv-email');
+    const pvPhone = $('#pv-phone');
+    const pvExp = $('#pv-experience');
+    const pvEdu = $('#pv-education');
+    const pvSkills = $('#pv-skills');
+
+    // lists
+    const expList = $('#expList');
+    const eduList = $('#eduList');
+    const addExpBtn = $('#addExp');
+    const addEduBtn = $('#addEdu');
+    const expTpl = document.getElementById('expTpl');
+    const eduTpl = document.getElementById('eduTpl');
+
+    const skillInput = $('#skillInput');
+    const addSkillBtn = $('#addSkill');
+    const skillsWrap = $('#skills');
+
+    const downloadPdfBtn = $('#downloadPdf');
+    const saveBtn = $('#saveResume');
+    const loadBtn = $('#loadResume');
+    const clearBtn = $('#clearResume');
+
+    // initialize with one experience and education block
+    function addExp(data = {}){
+      const frag = expTpl.content.cloneNode(true);
+      const node = frag.querySelector('.exp-item');
+      if(data.role) node.querySelector('.exp-role').value = data.role;
+      if(data.period) node.querySelector('.exp-period').value = data.period;
+      if(data.desc) node.querySelector('.exp-desc').value = data.desc;
+      expList.appendChild(node);
+      node.querySelector('.removeExp').addEventListener('click', ()=>{ node.remove(); updatePreview(); });
+      node.querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input', updatePreview));
+      updatePreview();
+    }
+
+    function addEdu(data = {}){
+      const frag = eduTpl.content.cloneNode(true);
+      const node = frag.querySelector('.edu-item');
+      if(data.degree) node.querySelector('.edu-degree').value = data.degree;
+      if(data.year) node.querySelector('.edu-year').value = data.year;
+      eduList.appendChild(node);
+      node.querySelector('.removeEdu').addEventListener('click', ()=>{ node.remove(); updatePreview(); });
+      node.querySelectorAll('input').forEach(el=>el.addEventListener('input', updatePreview));
+      updatePreview();
+    }
+
+    function addSkill(skill){
+      if(!skill || !skill.trim()) return;
+      const s = document.createElement('span');
+      s.className = 'skill';
+      s.textContent = skill.trim();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'x';
+      btn.style.marginLeft='8px'; btn.style.border='none'; btn.style.background='transparent'; btn.style.cursor='pointer'; btn.style.fontSize='12px';
+      btn.addEventListener('click', ()=>{ s.remove(); updatePreview(); });
+      s.appendChild(btn);
+      skillsWrap.appendChild(s);
+      skillInput.value = '';
+      updatePreview();
+    }
+
+    addExp({role:'Software Engineer — ACME Corp', period:'2023 — Present', desc:'Built web applications, improved performance and collaborated with cross-functional teams.'});
+    addEdu({degree:'B.Tech — ABC University', year:'2019 — 2023'});
+
+    // wire basic inputs
+    [nameEl, headlineEl, summaryEl, emailEl, phoneEl].forEach(el=>el.addEventListener('input', updatePreview));
+
+    addExpBtn.addEventListener('click', ()=>addExp());
+    addEduBtn.addEventListener('click', ()=>addEdu());
+
+    addSkillBtn.addEventListener('click', ()=>{ addSkill(skillInput.value); });
+    skillInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); addSkill(skillInput.value); } });
+
+    function updatePreview(){
+      pvName.textContent = nameEl.value || 'Your Name';
+      pvHeadline.textContent = headlineEl.value || 'Professional Title';
+      pvSummary.textContent = summaryEl.value || '';
+      pvEmail.textContent = emailEl.value || '';
+      pvPhone.textContent = phoneEl.value || '';
+
+      // experience
+      pvExp.innerHTML = '';
+      Array.from(expList.querySelectorAll('.exp-item')).forEach(node=>{
+        const role = node.querySelector('.exp-role').value;
+        const period = node.querySelector('.exp-period').value;
+        const desc = node.querySelector('.exp-desc').value;
+        const wrap = document.createElement('div'); wrap.className='experience';
+        wrap.innerHTML = <strong style="display:block">${escapeHtml(role)}</strong><div style="color:var(--muted);font-size:13px;margin-bottom:6px">${escapeHtml(period)}</div><div style="color:var(--muted);">${escapeHtml(desc)}</div>;
+        pvExp.appendChild(wrap);
+      });
+
+      // education
+      pvEdu.innerHTML = '';
+      Array.from(eduList.querySelectorAll('.edu-item')).forEach(node=>{
+        const degree = node.querySelector('.edu-degree').value;
+        const year = node.querySelector('.edu-year').value;
+        const wrap = document.createElement('div'); wrap.className='education';
+        wrap.innerHTML = <strong style="display:block">${escapeHtml(degree)}</strong><div style="color:var(--muted);font-size:13px">${escapeHtml(year)}</div>;
+        pvEdu.appendChild(wrap);
+      });
+
+      // skills
+      pvSkills.innerHTML = '';
+      Array.from(skillsWrap.querySelectorAll('.skill')).forEach(s=>{
+        const el = document.createElement('span'); el.className='skill'; el.textContent = s.childNodes[0].textContent;
+        pvSkills.appendChild(el);
+      });
+    }
+
+    function escapeHtml(t){ if(!t) return ''; return t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    // download PDF -> use print
+    downloadPdfBtn.addEventListener('click', ()=>{
+      // small adjustment: open print dialog
+      window.print();
+    });
+
+    // save/load to localStorage
+    saveBtn.addEventListener('click', ()=>{
+      const data = collectData();
+      localStorage.setItem('resume-builder-data', JSON.stringify(data));
+      alert('Saved to browser localStorage.');
+    });
+    loadBtn.addEventListener('click', ()=>{
+      const raw = localStorage.getItem('resume-builder-data');
+      if(!raw){ alert('No saved draft found.'); return; }
+      try{ const data = JSON.parse(raw); populateData(data); updatePreview(); alert('Loaded draft.'); }catch(e){ alert('Failed to load.'); }
+    });
+    clearBtn.addEventListener('click', ()=>{
+      if(!confirm('Clear the form and preview?')) return;
+      document.getElementById('builder').reset(); expList.innerHTML=''; eduList.innerHTML=''; skillsWrap.innerHTML=''; updatePreview();
+    });
+
+    function collectData(){
+      const exps = Array.from(expList.querySelectorAll('.exp-item')).map(n=>({ role:n.querySelector('.exp-role').value, period:n.querySelector('.exp-period').value, desc:n.querySelector('.exp-desc').value }));
+      const edus = Array.from(eduList.querySelectorAll('.edu-item')).map(n=>({ degree:n.querySelector('.edu-degree').value, year:n.querySelector('.edu-year').value }));
+      const skills = Array.from(skillsWrap.querySelectorAll('.skill')).map(s=>s.childNodes[0].textContent);
+      return { name:nameEl.value, headline:headlineEl.value, summary:summaryEl.value, email:emailEl.value, phone:phoneEl.value, exps, edus, skills };
+    }
+    function populateData(d){
+      nameEl.value = d.name || '';
+      headlineEl.value = d.headline || '';
+      summaryEl.value = d.summary || '';
+      emailEl.value = d.email || '';
+      phoneEl.value = d.phone || '';
+      expList.innerHTML=''; eduList.innerHTML=''; skillsWrap.innerHTML='';
+      (d.exps||[]).forEach(e=>addExp(e));
+      (d.edus||[]).forEach(e=>addEdu(e));
+      (d.skills||[]).forEach(s=>addSkill(s));
+    }
+
+    // initial preview
+    updatePreview();
+  </script>
+</body>
+</html>
